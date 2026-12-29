@@ -103,6 +103,7 @@ input[type=text],textarea{width:100%;background:#03030299;border:1px solid var(-
 .opts input{accent-color:var(--red);width:18px;height:18px;vertical-align:-3px}
 #msg{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--steel);color:var(--ink);padding:10px 18px;border-radius:3px;z-index:10;max-width:90vw}
 #msg:empty{display:none}
+.ask{position:fixed;left:18px;bottom:16px;z-index:10;max-width:min(420px,calc(100vw - 36px));background:#0c0a07;border:1px solid var(--red);border-radius:3px;padding:16px}.ask p{margin-bottom:12px}
 [hidden]{display:none!important}
 @media(max-width:900px){.home{grid-template-columns:1fr;align-items:start}.plates{grid-template-columns:repeat(2,1fr)}.plate{height:230px}
 .card{width:calc(50% - 12px)}.editing .card{width:100%;max-width:320px}.bar{flex-wrap:wrap}}
@@ -110,7 +111,7 @@ input[type=text],textarea{width:100%;background:#03030299;border:1px solid var(-
 </style>
 </head>
 <body>
-<div id="gate"><i></i><i></i><form><h1>Gala del Premio Eldioromireina 2026</h1><label for="key">Contraseña</label><input id="key" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required><button class="cta">Abrir el telón</button><p role="alert"></p></form></div>
+<div id="gate"><i></i><i></i><form onsubmit="return false"><h1>Gala del Premio Eldioromireina 2026</h1><label for="key">Contraseña</label><input id="key" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required><button class="cta">Abrir el telón</button><p role="alert"></p></form></div>
 <main id="app"></main>
 <div class="tools" id="tools"></div>
 <div id="msg" role="status"></div>
@@ -127,13 +128,23 @@ const db=new Promise((ok,no)=>{const r=indexedDB.open('premiacion-armor',1);r.on
 db.catch(()=>{});
 const load=async()=>{const d=await db;return new Promise((ok,no)=>{const q=d.transaction('s').objectStore('s').get('state');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})};
 const write=async()=>{try{const d=await db;await new Promise((ok,no)=>{const t=d.transaction('s','readwrite');t.objectStore('s').put(S,'state');t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error)})}catch(e){say('No se pudo guardar en este navegador. Descarga un respaldo antes de cerrar.')}};
-const save=()=>{clearTimeout(saveT);saveT=setTimeout(write,250)};
+const save=()=>{if(edit)S.dirty=true;clearTimeout(saveT);saveT=setTimeout(write,250)};
 let msgT;const say=t=>{msg.textContent=t;clearTimeout(msgT);msgT=setTimeout(()=>msg.textContent='',5000)};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const okPhoto=p=>typeof p==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p)?p:'';
 function clean(d){const b=blank();if(!d||!Array.isArray(d.cats))throw 0;if(d.title&&d.title!=='Premiación de fin de año Armor')b.title=String(d.title);
 b.cats=b.cats.map((c,i)=>{const o=d.cats[i];if(!o)return c;const people=(Array.isArray(o.people)?o.people:[]).slice(0,MAX).map(p=>({name:String(p.name||''),text:String(p.text||''),photo:okPhoto(p.photo)}));while(people.length<MIN)people.push(nominee());
-const w=[...new Set(Array.isArray(o.winners)?o.winners:[o.winner])].filter(k=>Number.isInteger(k)&&k>=0&&k<people.length).sort(),v=o.reveal||{};return{name:String(o.name||c.name),people,winners:w,reveal:{photo:okPhoto(v.photo),text:String(v.text||'')},shown:!!o.shown&&w.length>0}});return b}
+const w=[...new Set(Array.isArray(o.winners)?o.winners:[o.winner])].filter(k=>Number.isInteger(k)&&k>=0&&k<people.length).sort(),v=o.reveal||{};return{name:String(o.name||c.name),people,winners:w,reveal:{photo:okPhoto(v.photo),text:String(v.text||'')},shown:!!o.shown&&w.length>0}});
+b.rev=d.rev|0;b.dirty=d.dirty===undefined?b.cats.some(c=>c.winners.length||c.reveal.photo||c.people.some(p=>p.name||p.text||p.photo)):!!d.dirty;return b}
+/* El contenido publicado (datos.json) va cifrado; solo se abre con la contraseña */
+const same=(a,b)=>JSON.stringify(a.cats.map(c=>({...c,shown:0})))===JSON.stringify(b.cats.map(c=>({...c,shown:0})));
+let fresh=null;
+async function pull(raw){try{const f=await(await fetch('datos.json',{cache:'no-store'})).json();if(!(f.rev>(S.rev||0)))return;
+const B=x=>Uint8Array.from(atob(x),c=>c.charCodeAt()),k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt:B(f.salt)},raw,{name:'AES-GCM',length:256},false,['decrypt']);
+const d=clean(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:B(f.iv)},k,B(f.data)))));d.rev=f.rev;d.dirty=false;
+if(S.dirty&&!same(S,d))fresh=d;else{S=d;await write()}}catch(e){say('No se pudo cargar el contenido publicado. Revisa la conexión y recarga la página.')}}
+function offer(){if(!fresh)return;const n=document.createElement('div');n.className='ask';n.innerHTML='<p>Hay contenido nuevo publicado. Si lo cargas, reemplaza lo que editaste en este navegador.</p><button class="small">Cargar el nuevo</button> <button class="small">Conservar el mío</button>';
+const[a,b]=n.querySelectorAll('button');a.onclick=()=>{S=fresh;fresh=null;write();n.remove();render()};b.onclick=()=>{S.rev=fresh.rev;fresh=null;write();n.remove()};document.body.append(n)}
 
 const face=`<svg viewBox="0 0 80 100" aria-hidden="true"><circle cx="40" cy="40" r="15" fill="currentColor" opacity=".5"/><path d="M10 100c0-25 13-37 30-37s30 12 30 37z" fill="currentColor" opacity=".5"/></svg>`;
 const pic=p=>p.photo?`<img src="${p.photo}" alt="">`:face;
@@ -216,14 +227,14 @@ if(b=q('[data-go]'))return go(+b.dataset.go);if(q('[data-reveal]'))return reveal
 if(q('[data-rdel]')){c.reveal.photo='';save();return render()}
 if(q('[data-add]')){c.people.push(nominee());save();return render()}
 if(b=q('[data-del]')){const j=+b.dataset.del;c.people.splice(j,1);c.winners=c.winners.filter(k=>k!==j).map(k=>k>j?k-1:k);if(!c.winners.length)c.shown=false;save();return render()}
-if((b=q('[data-card]'))&&q('.pick')){c.winners=[+b.dataset.card];save();reveal()}});
+if((b=q('[data-card]'))&&q('.pick')){c.winners=[+b.dataset.card];S.dirty=true;save();reveal()}});
 app.addEventListener('input',e=>{const d=e.target.dataset,v=e.target.value,c=S.cats[at()];if(d.f==='title')S.title=v;else if(d.f==='cat')c.name=v;else if(d.f==='rtext')c.reveal.text=v;else if(d.f)c.people[d.j][d.f]=v;else if(d.win){const k=+d.win;c.winners=c.winners.filter(x=>x!==k);if(e.target.checked)c.winners.push(k);c.winners.sort();c.shown=false}else return;save()});
 app.addEventListener('change',e=>{if(e.target.dataset.file)setPhoto(e.target.dataset.file,e.target.files[0])});
 for(const t of['dragover','dragleave','drop'])document.addEventListener(t,e=>{e.preventDefault();const z=e.target.closest&&e.target.closest('[data-drop]');if(!z)return;z.classList.toggle('over',t==='dragover');if(t==='drop')setPhoto(z.dataset.drop,e.dataTransfer.files[0])});
 
-const T={lock(){clearTimeout(saveT);write().then(()=>{sessionStorage.removeItem('telon');location.reload()})},edit(){edit=!edit;render()},full(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()},
+const T={lock(){clearTimeout(saveT);write().then(()=>{sessionStorage.removeItem('telon2');location.reload()})},edit(){edit=!edit;render()},full(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()},
 export(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='respaldo-premiacion-armor.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)},
-import(){const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.onchange=async()=>{try{S=clean(JSON.parse(await f.files[0].text()));save();render();say('Respaldo cargado.')}catch(e){say('Ese archivo no es un respaldo de esta presentación.')}};f.click()},
+import(){const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.onchange=async()=>{try{const v=S.rev;S=clean(JSON.parse(await f.files[0].text()));S.rev=Math.max(v|0,S.rev);save();render();say('Respaldo cargado.')}catch(e){say('Ese archivo no es un respaldo de esta presentación.')}};f.click()},
 reset(){S.cats.forEach(c=>c.shown=false);save();render();say('Los 8 anuncios quedaron listos para volver a empezar.')}};
 tools.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){T[b.dataset.t]();b.blur()}});
 addEventListener('keydown',e=>{if(locked||e.target.closest('input,textarea')||e.metaKey||e.ctrlKey||e.altKey)return;const i=at(),k=e.key;
@@ -234,15 +245,15 @@ addEventListener('hashchange',()=>{const f=()=>render(true);document.startViewTr
 const gate=document.getElementById('gate'),form=gate.querySelector('form'),key=gate.querySelector('input'),out=gate.querySelector('p'),btn=gate.querySelector('button');
 const SALT='f5ac28924576eefb3731c7f0642a5b58',HASH='9feb52d51c79a4fa020ac63cdb6d79135651bac17c8d658be43721341ee39f15';
 const enter=()=>{locked=false;render(true)};
-if(sessionStorage.getItem('telon')===HASH){gate.remove();return enter()}
+if(sessionStorage.getItem('telon2')===HASH){gate.remove();return enter()}
 key.focus();
 form.onsubmit=async e=>{e.preventDefault();btn.disabled=true;out.textContent='';
-const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode(key.value.trim().toLowerCase()),'PBKDF2',false,['deriveBits']);
+const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode(key.value.trim().toLowerCase()),'PBKDF2',false,['deriveBits','deriveKey']);
 const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt:Uint8Array.from(SALT.match(/../g),h=>parseInt(h,16))},raw,256);
 btn.disabled=false;
 if([...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,'0')).join('')!==HASH){out.textContent='Esa contraseña no es correcta. Inténtalo de nuevo.';key.select();return}
-sessionStorage.setItem('telon',HASH);key.value='';key.blur();gate.classList.add('open');if(!calm)for(const y of[.25,.5,.75])burst(innerWidth/2,innerHeight*y,60,14,-Math.PI/2);
-setTimeout(enter,calm?0:500);setTimeout(()=>gate.remove(),calm?0:2200)}})();
+await pull(raw);sessionStorage.setItem('telon2',HASH);key.value='';key.blur();gate.classList.add('open');if(!calm)for(const y of[.25,.5,.75])burst(innerWidth/2,innerHeight*y,60,14,-Math.PI/2);
+setTimeout(enter,calm?0:500);setTimeout(()=>{gate.remove();offer()},calm?0:2200)}})();
 </script>
 </body>
 </html>

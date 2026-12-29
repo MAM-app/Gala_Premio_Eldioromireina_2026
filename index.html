@@ -49,6 +49,7 @@ h1,h2,.num,.name{font-family:var(--display);font-weight:400;line-height:1.08;tex
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;color:var(--mist)}
 .link{color:var(--mist);padding:6px 0}.link:hover{color:#fff}
 .cat h2{font-size:clamp(2.2rem,4.4vw,4.8rem);text-align:center;margin:.15em auto .5em;max-width:22ch;overflow-wrap:anywhere;transition:opacity .5s}
+.cat h2.long{font-size:clamp(1.55rem,2.9vw,3.1rem);max-width:36ch}.editing .cat h2{font-size:clamp(1.4rem,2.4vw,2.4rem);width:min(720px,100%)}
 .row{flex:1;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;align-items:flex-start;gap:clamp(16px,2.6vw,48px)}
 .card{width:min(calc((100% - (var(--n) - 1)*48px)/var(--n)),calc((100vh - 440px)*.8),340px);min-width:150px;text-align:center;transition:opacity .5s,transform .5s,filter .5s}
 .intro .card{animation:rise .8s calc(var(--i)*.13s + .1s) cubic-bezier(.16,1,.3,1) backwards}
@@ -165,7 +166,7 @@ const cards=c.people.map((p,j)=>`<article class="card" data-card="${j}" style="-
 <div class="opts"><label><input type="checkbox" data-win="${j}" ${c.winners.includes(j)?'checked':''}> Gana</label>${n>MIN?`<button class="link" data-del="${j}">Quitar</button>`:''}</div>`:
 `<div class="photo">${pic(p)}</div><div class="name">${who(p,j)}</div><p class="txt">${esc(p.text||'Contribución')}</p>`}</article>`).join('');
 app.innerHTML=`<section class="cat"><div class="top"><button class="link" data-go="-1">Todas las categorías</button><span>${i+1} de 8</span></div>
-<h2>${edit?`<input type="text" data-f="cat" value="${esc(c.name)}" aria-label="Nombre de la categoría">`:esc(c.name)}</h2>
+<h2 class="${c.name.length>32?'long':''}">${edit?`<textarea rows="2" data-f="cat" aria-label="Nombre de la categoría">${esc(c.name)}</textarea>`:esc(c.name)}</h2>
 <div class="row" style="--n:${n}">${cards}</div>${edit?`<div class="extra"><label class="photo drop" data-drop="r">${c.reveal.photo?pic(c.reveal):'<span>Foto del anuncio</span>'}<input type="file" accept="image/*" data-file="r" style="position:absolute;opacity:0;inset:0" aria-label="Foto del anuncio"></label><div><input type="text" data-f="rtext" value="${esc(c.reveal.text)}" placeholder="Mensaje del anuncio (opcional)" aria-label="Mensaje del anuncio"><p>La foto y el mensaje aparecen solo al anunciar.</p>${c.reveal.photo?'<button class="link" data-rdel>Quitar foto del anuncio</button>':''}</div></div>`:''}<div class="winner" hidden></div><p class="hint"></p>
 <div class="bar"><button class="link" data-go="${i-1}">${i?'Anterior':'Portada'}</button>${edit?(n<MAX?'<button class="small" data-add>Agregar nominado</button>':''):'<button class="cta" data-reveal>Anunciar ganador</button>'}<button class="link" data-go="${i<7?i+1:-1}">${i<7?'Siguiente':'Portada'}</button></div></section>`;
 if(!edit&&c.shown)show(i,false)}
@@ -228,7 +229,7 @@ if(q('[data-rdel]')){c.reveal.photo='';save();return render()}
 if(q('[data-add]')){c.people.push(nominee());save();return render()}
 if(b=q('[data-del]')){const j=+b.dataset.del;c.people.splice(j,1);c.winners=c.winners.filter(k=>k!==j).map(k=>k>j?k-1:k);if(!c.winners.length)c.shown=false;save();return render()}
 if((b=q('[data-card]'))&&q('.pick')){c.winners=[+b.dataset.card];S.dirty=true;save();reveal()}});
-app.addEventListener('input',e=>{const d=e.target.dataset,v=e.target.value,c=S.cats[at()];if(d.f==='title')S.title=v;else if(d.f==='cat')c.name=v;else if(d.f==='rtext')c.reveal.text=v;else if(d.f)c.people[d.j][d.f]=v;else if(d.win){const k=+d.win;c.winners=c.winners.filter(x=>x!==k);if(e.target.checked)c.winners.push(k);c.winners.sort();c.shown=false}else return;save()});
+app.addEventListener('input',e=>{const d=e.target.dataset,v=e.target.value,c=S.cats[at()];if(d.f==='title')S.title=v;else if(d.f==='cat')c.name=v.replace(/\s*\n\s*/g,' ');else if(d.f==='rtext')c.reveal.text=v;else if(d.f)c.people[d.j][d.f]=v;else if(d.win){const k=+d.win;c.winners=c.winners.filter(x=>x!==k);if(e.target.checked)c.winners.push(k);c.winners.sort();c.shown=false}else return;save()});
 app.addEventListener('change',e=>{if(e.target.dataset.file)setPhoto(e.target.dataset.file,e.target.files[0])});
 for(const t of['dragover','dragleave','drop'])document.addEventListener(t,e=>{e.preventDefault();const z=e.target.closest&&e.target.closest('[data-drop]');if(!z)return;z.classList.toggle('over',t==='dragover');if(t==='drop')setPhoto(z.dataset.drop,e.dataTransfer.files[0])});
 
@@ -245,7 +246,8 @@ addEventListener('hashchange',()=>{const f=()=>render(true);document.startViewTr
 const gate=document.getElementById('gate'),form=gate.querySelector('form'),key=gate.querySelector('input'),out=gate.querySelector('p'),btn=gate.querySelector('button');
 const SALT='f5ac28924576eefb3731c7f0642a5b58',HASH='9feb52d51c79a4fa020ac63cdb6d79135651bac17c8d658be43721341ee39f15';
 const enter=()=>{locked=false;render(true)};
-if(sessionStorage.getItem('telon2')===HASH){gate.remove();return enter()}
+if(sessionStorage.getItem('telon2')===HASH){let v=0;try{v=(await(await fetch('datos.json',{cache:'no-store',signal:AbortSignal.timeout(2500)})).json()).rev}catch(e){}
+if(!(v>(S.rev||0))){gate.remove();return enter()}}
 key.focus();
 form.onsubmit=async e=>{e.preventDefault();btn.disabled=true;out.textContent='';
 const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode(key.value.trim().toLowerCase()),'PBKDF2',false,['deriveBits','deriveKey']);

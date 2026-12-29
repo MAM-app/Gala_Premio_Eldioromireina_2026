@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Premiación de fin de año Armor</title>
+<meta name="robots" content="noindex,nofollow">
+<title>Gala del Premio Eldioromireina 2026</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Marcellus&display=swap">
 <style>
@@ -20,7 +21,7 @@ h1,h2,.num,.name{font-family:var(--display);font-weight:400;line-height:1.08;tex
 
 /* Portada */
 .home{min-height:inherit;display:grid;grid-template-columns:minmax(300px,1fr) 2.1fr;gap:clamp(24px,4vw,80px);align-items:center;padding:clamp(24px,4vw,72px) clamp(20px,4vw,72px) 84px}
-.home h1{font-size:clamp(2.5rem,4.6vw,5.6rem)}
+.home h1{font-size:clamp(2.3rem,3.6vw,4.8rem);overflow-wrap:break-word}
 .home p{color:var(--mist);font-size:clamp(1rem,1.3vw,1.4rem);margin:1.2em 0 2em;max-width:26ch}
 .cta{background:var(--red);color:var(--ink);font-weight:600;padding:.8em 1.7em;border-radius:3px;font-size:clamp(1rem,1.2vw,1.3rem);transition:background .2s,transform .2s}
 .cta:hover{background:#f7d583;transform:translateY(-2px)}
@@ -68,6 +69,19 @@ h1,h2,.num,.name{font-family:var(--display);font-weight:400;line-height:1.08;tex
 .winner .txt{font-size:clamp(1rem,1.4vw,1.5rem);max-width:52ch;margin-top:.3em}
 canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
 
+/* Telón */
+#gate{position:fixed;inset:0;z-index:20;overflow:hidden;display:grid;place-items:center;padding:20px}
+#gate i{position:absolute;top:0;bottom:0;width:50.2%;background:linear-gradient(#0000 60%,#000a),repeating-linear-gradient(90deg,#070503 0,#2c1d0c 26px,#4a3114 38px,#1a1107 58px,#070503 84px);border-bottom:10px solid var(--red);transition:transform 2s cubic-bezier(.7,0,.2,1)}
+#gate i:first-child{left:0;border-right:2px solid var(--red)}#gate i:nth-child(2){right:0;transform:scaleX(-1)}
+#gate form{position:relative;width:min(560px,100%);text-align:center;background:#050403f2;border:1px solid var(--red);padding:clamp(28px,5vw,56px) clamp(20px,4vw,52px);transition:opacity .4s}
+#gate h1{font-size:clamp(2rem,4vw,3.1rem);margin-bottom:.8em}
+#gate label{display:block;color:var(--mist);margin-bottom:8px}
+#gate input{width:100%;background:#000;border:1px solid var(--line);border-radius:3px;padding:.7em;text-align:center}
+#gate .cta{margin-top:18px}#gate .cta:disabled{opacity:.6}
+#gate p{min-height:1.5em;margin-top:14px;color:var(--steel)}
+#gate.open{pointer-events:none}#gate.open form{opacity:0}
+#gate.open i:first-child{transform:translateX(-101%)}#gate.open i:nth-child(2){transform:translateX(101%) scaleX(-1)}
+
 /* Edición */
 .tools{position:fixed;right:18px;bottom:16px;z-index:9;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;opacity:.55;transition:opacity .2s}
 .tools:hover,.tools:focus-within,.editing .tools{opacity:1}
@@ -91,6 +105,7 @@ input[type=text],textarea{width:100%;background:#03030299;border:1px solid var(-
 </style>
 </head>
 <body>
+<div id="gate"><i></i><i></i><form><h1>Gala del Premio Eldioromireina 2026</h1><label for="key">Contraseña</label><input id="key" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required><button class="cta">Abrir el telón</button><p role="alert"></p></form></div>
 <main id="app"></main>
 <div class="tools" id="tools"></div>
 <div id="msg" role="status"></div>
@@ -98,8 +113,9 @@ input[type=text],textarea{width:100%;background:#03030299;border:1px solid var(-
 const MIN=3,MAX=6,app=document.getElementById('app'),tools=document.getElementById('tools'),msg=document.getElementById('msg');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const nominee=()=>({name:'',text:'',photo:''});
-const blank=()=>({title:'Premiación de fin de año Armor',cats:Array.from({length:8},(_,i)=>({name:'Categoría '+(i+1),people:Array.from({length:MIN},nominee),winner:-1,shown:false}))});
-let S=blank(),edit=false,run=0,saveT;
+const blank=()=>({title:TITLE,cats:Array.from({length:8},(_,i)=>({name:'Categoría '+(i+1),people:Array.from({length:MIN},nominee),winner:-1,shown:false}))});
+const TITLE='Gala del Premio Eldioromireina 2026';
+let locked=true,S=blank(),edit=false,run=0,saveT;
 
 /* Los datos viven en este navegador (IndexedDB), nunca en el repositorio */
 const db=new Promise((ok,no)=>{const r=indexedDB.open('premiacion-armor',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
@@ -110,7 +126,7 @@ const save=()=>{clearTimeout(saveT);saveT=setTimeout(write,250)};
 let msgT;const say=t=>{msg.textContent=t;clearTimeout(msgT);msgT=setTimeout(()=>msg.textContent='',5000)};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const okPhoto=p=>typeof p==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p)?p:'';
-function clean(d){const b=blank();if(!d||!Array.isArray(d.cats))throw 0;b.title=String(d.title||b.title);
+function clean(d){const b=blank();if(!d||!Array.isArray(d.cats))throw 0;if(d.title&&d.title!=='Premiación de fin de año Armor')b.title=String(d.title);
 b.cats=b.cats.map((c,i)=>{const o=d.cats[i];if(!o)return c;const people=(Array.isArray(o.people)?o.people:[]).slice(0,MAX).map(p=>({name:String(p.name||''),text:String(p.text||''),photo:okPhoto(p.photo)}));while(people.length<MIN)people.push(nominee());
 const w=Number.isInteger(o.winner)&&o.winner<people.length?o.winner:-1;return{name:String(o.name||c.name),people,winner:w,shown:!!o.shown&&w>=0}});return b}
 
@@ -137,9 +153,9 @@ app.innerHTML=`<section class="cat"><div class="top"><button class="link" data-g
 <div class="bar"><button class="link" data-go="${i-1}">${i?'Anterior':'Portada'}</button>${edit?(n<MAX?'<button class="small" data-add>Agregar nominado</button>':''):'<button class="cta" data-reveal>Anunciar ganador</button>'}<button class="link" data-go="${i<7?i+1:-1}">${i<7?'Siguiente':'Portada'}</button></div></section>`;
 if(!edit&&c.shown)show(i,false)}
 
-function render(intro){run++;stopRain();document.body.classList.toggle('editing',edit);const i=at();
+function render(intro){if(locked)return;run++;stopRain();document.body.classList.toggle('editing',edit);const i=at();
 app.classList.toggle('intro',!!intro&&!edit);i<0?home():cat(i);
-tools.innerHTML=edit?`<button data-t="export">Descargar respaldo</button><button data-t="import">Cargar respaldo</button><button data-t="reset">Reiniciar anuncios</button><button data-t="edit" class="on">Terminar edición</button>`:`<button data-t="edit">Editar</button><button data-t="full">Pantalla completa</button>`;
+tools.innerHTML=edit?`<button data-t="export">Descargar respaldo</button><button data-t="import">Cargar respaldo</button><button data-t="reset">Reiniciar anuncios</button><button data-t="edit" class="on">Terminar edición</button>`:`<button data-t="lock">Cerrar telón</button><button data-t="edit">Editar</button><button data-t="full">Pantalla completa</button>`;
 if(intro)scrollTo(0,0)}
 
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -174,7 +190,7 @@ const sparks=[],sc=document.createElement('canvas');
 function burst(x,y,n,pow,dir){for(let k=0;k<n&&sparks.length<700;k++){const a=dir+(Math.random()-.5)*1.5,v=pow*(.25+Math.random()*.9)*Math.max(.75,innerWidth/1500),o=Math.random()*5;sparks.push({x:x+Math.cos(a)*v*o,y:y+Math.sin(a)*v*o,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.75+Math.random()*.25,d:.008+Math.random()*.018,w:.8+Math.random()*1.8})}}
 if(!calm){sc.style.zIndex=-1;document.body.append(sc);const g=sc.getContext('2d');let last=0,next=1800;
 requestAnimationFrame(function f(t){requestAnimationFrame(f);const d=Math.min(3,(t-last)/16.7);last=t;if(sc.width!==innerWidth||sc.height!==innerHeight){sc.width=innerWidth;sc.height=innerHeight}
-g.clearRect(0,0,sc.width,sc.height);sc.style.zIndex=at()<0?2:-1;
+g.clearRect(0,0,sc.width,sc.height);sc.style.zIndex=locked?21:at()<0?2:-1;
 if(t>next&&!edit){next=t+350+Math.random()*1500;const el=[...app.querySelectorAll('.plate,.cat:not(.shown) .photo,.shown .winner .photo')],r=el.length&&Math.random()<.65?el[Math.random()*el.length|0].getBoundingClientRect():null,q=Math.random()<.5;
 const x=r?(q?r.left:r.right):Math.random()*innerWidth,y=r?r.top+Math.random()*r.height*.8:innerHeight*(.15+Math.random()*.8);
 burst(x,y,16+Math.random()*30|0,6+Math.random()*7,r?(q?Math.PI*1.2:-Math.PI*.2):-Math.PI*(.2+Math.random()*.6))}
@@ -193,15 +209,28 @@ app.addEventListener('input',e=>{const d=e.target.dataset,v=e.target.value,c=S.c
 app.addEventListener('change',e=>{if(e.target.dataset.file)setPhoto(+e.target.dataset.file,e.target.files[0])});
 for(const t of['dragover','dragleave','drop'])document.addEventListener(t,e=>{e.preventDefault();const z=e.target.closest&&e.target.closest('[data-drop]');if(!z)return;z.classList.toggle('over',t==='dragover');if(t==='drop')setPhoto(+z.dataset.drop,e.dataTransfer.files[0])});
 
-const T={edit(){edit=!edit;render()},full(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()},
+const T={lock(){clearTimeout(saveT);write().then(()=>{sessionStorage.removeItem('telon');location.reload()})},edit(){edit=!edit;render()},full(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()},
 export(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='respaldo-premiacion-armor.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)},
 import(){const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.onchange=async()=>{try{S=clean(JSON.parse(await f.files[0].text()));save();render();say('Respaldo cargado.')}catch(e){say('Ese archivo no es un respaldo de esta presentación.')}};f.click()},
 reset(){S.cats.forEach(c=>c.shown=false);save();render();say('Los 8 anuncios quedaron listos para volver a empezar.')}};
 tools.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){T[b.dataset.t]();b.blur()}});
-addEventListener('keydown',e=>{if(e.target.closest('input,textarea')||e.metaKey||e.ctrlKey||e.altKey)return;const i=at(),k=e.key;
+addEventListener('keydown',e=>{if(locked||e.target.closest('input,textarea')||e.metaKey||e.ctrlKey||e.altKey)return;const i=at(),k=e.key;
 if(k==='ArrowRight'||k==='PageDown')go(i<7?i+1:-1);else if(k==='ArrowLeft'||k==='PageUp')go(i<0?-1:i-1);else if(k==='Escape'&&i>=0)go(-1);else if(k==='f')T.full();else if(k==='e')T.edit();else if(k==='Enter'&&i>=0&&!e.target.closest('button')&&!e.repeat)reveal();else return;e.preventDefault()});
 addEventListener('hashchange',()=>{const f=()=>render(true);document.startViewTransition&&!calm?document.startViewTransition(f):f()});
-(async()=>{try{const d=await load();if(d)S=clean(d)}catch(e){}render(true)})();
+(async()=>{try{const d=await load();if(d)S=clean(d)}catch(e){}
+/* Solo se publica la huella de la contraseña, no la contraseña */
+const gate=document.getElementById('gate'),form=gate.querySelector('form'),key=gate.querySelector('input'),out=gate.querySelector('p'),btn=gate.querySelector('button');
+const SALT='5bf8db128013406cbd229a73d33648de',HASH='543ee67429ee3908619314fcffc4f20fab7ee15c2b2183f5d7e853b53f6110a2';
+const enter=()=>{locked=false;render(true)};
+if(sessionStorage.getItem('telon')===HASH){gate.remove();return enter()}
+key.focus();
+form.onsubmit=async e=>{e.preventDefault();btn.disabled=true;out.textContent='';
+const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode(key.value.trim().toLowerCase()),'PBKDF2',false,['deriveBits']);
+const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt:Uint8Array.from(SALT.match(/../g),h=>parseInt(h,16))},raw,256);
+btn.disabled=false;
+if([...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,'0')).join('')!==HASH){out.textContent='Esa contraseña no es correcta. Inténtalo de nuevo.';key.select();return}
+sessionStorage.setItem('telon',HASH);key.value='';key.blur();gate.classList.add('open');if(!calm)for(const y of[.25,.5,.75])burst(innerWidth/2,innerHeight*y,60,14,-Math.PI/2);
+setTimeout(enter,calm?0:500);setTimeout(()=>gate.remove(),calm?0:2200)}})();
 </script>
 </body>
 </html>

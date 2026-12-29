@@ -37,8 +37,8 @@ h1,h2,.num,.name{font-family:var(--display);font-weight:400;line-height:1.08;tex
 .in .num{font-size:calc(var(--R)*.17);line-height:.95}
 .in .lbl{font-weight:600;font-size:max(12.5px,calc(var(--R)*.04));line-height:1.16;text-wrap:balance}
 .pics{width:var(--R);height:var(--R);display:flex}.pics img{flex:1;width:0;height:100%;object-fit:cover;object-position:50% 15%}
-.pics:after{content:"";position:absolute;inset:0;background:linear-gradient(#03030200 45%,#030302d9 74%)}
-.won .in{padding-top:calc(var(--R)*.27);color:#fff}.won .who{font-size:calc(var(--R)*.062);text-shadow:0 1px 6px #000}
+.pics:after{content:"";position:absolute;inset:0;background:linear-gradient(#03030200 56%,#030302d9 71%)}
+.won .in{left:calc(50% + var(--R)*(var(--nx)*var(--c) + var(--ny)*var(--s)));top:calc(50% + var(--R)*(var(--ny)*var(--c) - var(--nx)*var(--s)));color:#fff}.plate{--c:cos(var(--a));--s:sin(var(--a))}.won .who{font-size:calc(var(--R)*.062);text-shadow:0 1px 6px #000}
 .legend{display:none}
 .who{font-family:var(--display);font-size:clamp(1.15rem,1.6vw,1.9rem);line-height:1.1}
 .intro .plate{animation:assemble 1.1s calc(.3s + var(--i)*.14s) cubic-bezier(.16,1,.3,1) backwards}
@@ -140,7 +140,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const okPhoto=p=>typeof p==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p)?p:'';
 function clean(d){const b=blank();if(!d||!Array.isArray(d.cats))throw 0;if(d.title&&d.title!=='Premiación de fin de año Armor')b.title=String(d.title);
 b.cats=b.cats.map((c,i)=>{const o=d.cats[i];if(!o)return c;const people=(Array.isArray(o.people)?o.people:[]).slice(0,MAX).map(p=>({name:String(p.name||''),text:String(p.text||''),photo:okPhoto(p.photo)}));while(people.length<MIN)people.push(nominee());
-const w=[...new Set(Array.isArray(o.winners)?o.winners:[o.winner])].filter(k=>Number.isInteger(k)&&k>=0&&k<people.length).sort(),v=o.reveal||{};return{name:String(o.name||c.name),people,winners:w,reveal:{photo:okPhoto(v.photo),text:String(v.text||'')},shown:!!o.shown&&w.length>0}});
+const w=[...new Set(Array.isArray(o.winners)?o.winners:[o.winner])].filter(k=>Number.isInteger(k)&&k>=0&&k<people.length).sort(),v=o.reveal||{};return{name:String(o.name||c.name),people,winners:w,reveal:{photo:okPhoto(v.photo),star:okPhoto(v.star),text:String(v.text||'')},shown:!!o.shown&&w.length>0}});
 b.rev=d.rev|0;b.dirty=d.dirty===undefined?b.cats.some(c=>c.winners.length||c.reveal.photo||c.people.some(p=>p.name||p.text||p.photo)):!!d.dirty;return b}
 /* El contenido publicado (datos.json) va cifrado; solo se abre con la contraseña */
 const same=(a,b)=>JSON.stringify(a.cats.map(c=>({...c,shown:0})))===JSON.stringify(b.cats.map(c=>({...c,shown:0})));
@@ -160,8 +160,8 @@ const at=()=>{const m=location.hash.match(/^#\/categoria\/([1-5])$/);return m?m[
 const go=i=>{location.hash=i<0?'#/':'#/categoria/'+(i+1)};
 
 function home(){
-const plates=S.cats.map((c,i)=>{const w=c.shown&&!edit,ph=!w?[]:c.reveal.photo?[c.reveal.photo]:c.winners.map(k=>c.people[k].photo).filter(Boolean);
-return `<button class="plate ${w?'won':''}" data-go="${i}" style="--i:${i};--a:${i*72}deg" aria-label="${esc(c.name)}${w?': '+names(c):''}"><span class="face"></span>${w?`<span class="pics">${ph.map(p=>`<img src="${p}" alt="">`).join('')}</span><span class="in"><span class="who">${names(c)}</span></span>`:`<span class="in"><span class="num">${i+1}</span><span class="lbl">${esc(c.name)}</span></span>`}</button>`}).join('');
+const plates=S.cats.map((c,i)=>{const w=c.shown&&!edit,ph=!w?[]:c.reveal.star?[c.reveal.star]:c.reveal.photo?[c.reveal.photo]:c.winners.map(k=>c.people[k].photo).filter(Boolean);
+return `<button class="plate ${w?'won':''}" data-go="${i}" style="--i:${i};--a:${i*72}deg;--nx:${[0,0,.09,-.09,-.03][i]};--ny:${[.27,.2,.25,.25,.21][i]}" aria-label="${esc(c.name)}${w?': '+names(c):''}"><span class="face"></span>${w?`<span class="pics">${ph.map(p=>`<img src="${p}" alt="">`).join('')}</span><span class="in"><span class="who">${names(c)}</span></span>`:`<span class="in"><span class="num">${i+1}</span><span class="lbl">${esc(c.name)}</span></span>`}</button>`}).join('');
 const legend=S.cats.map((c,i)=>`<button data-go="${i}"><b>${i+1}</b><span>${esc(c.name)}${c.shown&&!edit?`<em>${names(c)}</em>`:''}</span></button>`).join('');
 app.innerHTML=`<section class="home"><div class="copy"><h1>${edit?`<textarea rows="4" data-f="title" aria-label="Título del evento">${esc(S.title)}</textarea>`:esc(S.title)}</h1><p>Cinco categorías para reconocer a quienes marcaron el año.</p><button class="cta" data-go="0">Comenzar</button></div><div class="stage"><div class="star">${plates}</div><div class="legend">${legend}</div></div></section>`}
 
@@ -227,15 +227,15 @@ g.globalCompositeOperation='lighter';g.lineCap='round';
 for(let k=sparks.length;k--;){const p=sparks[k];p.l-=p.d*d;if(p.l<=0){sparks.splice(k,1);continue}p.vx*=.982**d;p.vy=p.vy*.982**d+.16*d;p.x+=p.vx*d;p.y+=p.vy*d;
 const c=p.l>.8?'255,232,176':p.l>.35?'240,186,78':'190,106,42';g.lineWidth=p.w*3.4;g.strokeStyle='rgba('+c+','+p.l*.16+')';g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x-p.vx*2.6,p.y-p.vy*2.6);g.stroke();g.lineWidth=p.w;g.strokeStyle='rgba('+c+','+Math.min(1,p.l*1.4)+')';g.stroke()}})}
 
-async function setPhoto(j,file){const c=S.cats[at()];if(!file||!c)return;try{const b=await createImageBitmap(file,{imageOrientation:'from-image'}),k=Math.min(1,1400/Math.max(b.width,b.height)),v=document.createElement('canvas');v.width=b.width*k;v.height=b.height*k;const g=v.getContext('2d');g.fillStyle='#d8b66e';g.fillRect(0,0,v.width,v.height);g.drawImage(b,0,0,v.width,v.height);(j==='r'?c.reveal:c.people[j]).photo=v.toDataURL('image/jpeg',.88);save();render()}catch(e){say('No pude abrir esa imagen. Usa un archivo JPG o PNG.')}}
+async function setPhoto(j,file){const c=S.cats[at()];if(!file||!c)return;try{const b=await createImageBitmap(file,{imageOrientation:'from-image'}),k=Math.min(1,1400/Math.max(b.width,b.height)),v=document.createElement('canvas');v.width=b.width*k;v.height=b.height*k;const g=v.getContext('2d');g.fillStyle='#d8b66e';g.fillRect(0,0,v.width,v.height);g.drawImage(b,0,0,v.width,v.height);c.reveal.star='';(j==='r'?c.reveal:c.people[j]).photo=v.toDataURL('image/jpeg',.88);save();render()}catch(e){say('No pude abrir esa imagen. Usa un archivo JPG o PNG.')}}
 
 app.addEventListener('click',e=>{const q=s=>e.target.closest(s);let b;
 if(b=q('[data-go]'))return go(+b.dataset.go);if(q('[data-reveal]'))return reveal();const c=S.cats[at()];if(!c)return;
-if(q('[data-rdel]')){c.reveal.photo='';save();return render()}
+if(q('[data-rdel]')){c.reveal.photo=c.reveal.star='';save();return render()}
 if(q('[data-add]')){c.people.push(nominee());save();return render()}
-if(b=q('[data-del]')){const j=+b.dataset.del;c.people.splice(j,1);c.winners=c.winners.filter(k=>k!==j).map(k=>k>j?k-1:k);if(!c.winners.length)c.shown=false;save();return render()}
-if((b=q('[data-card]'))&&q('.pick')){c.winners=[+b.dataset.card];S.dirty=true;save();reveal()}});
-app.addEventListener('input',e=>{const d=e.target.dataset,v=e.target.value,c=S.cats[at()];if(d.f==='title')S.title=v;else if(d.f==='cat')c.name=v.replace(/\s*\n\s*/g,' ');else if(d.f==='rtext')c.reveal.text=v;else if(d.f)c.people[d.j][d.f]=v;else if(d.win){const k=+d.win;c.winners=c.winners.filter(x=>x!==k);if(e.target.checked)c.winners.push(k);c.winners.sort();c.shown=false}else return;save()});
+if(b=q('[data-del]')){const j=+b.dataset.del;c.reveal.star='';c.people.splice(j,1);c.winners=c.winners.filter(k=>k!==j).map(k=>k>j?k-1:k);if(!c.winners.length)c.shown=false;save();return render()}
+if((b=q('[data-card]'))&&q('.pick')){c.reveal.star='';c.winners=[+b.dataset.card];S.dirty=true;save();reveal()}});
+app.addEventListener('input',e=>{const d=e.target.dataset,v=e.target.value,c=S.cats[at()];if(d.f==='title')S.title=v;else if(d.f==='cat')c.name=v.replace(/\s*\n\s*/g,' ');else if(d.f==='rtext')c.reveal.text=v;else if(d.f)c.people[d.j][d.f]=v;else if(d.win){const k=+d.win;c.reveal.star='';c.winners=c.winners.filter(x=>x!==k);if(e.target.checked)c.winners.push(k);c.winners.sort();c.shown=false}else return;save()});
 app.addEventListener('change',e=>{if(e.target.dataset.file)setPhoto(e.target.dataset.file,e.target.files[0])});
 for(const t of['dragover','dragleave','drop'])document.addEventListener(t,e=>{e.preventDefault();const z=e.target.closest&&e.target.closest('[data-drop]');if(!z)return;z.classList.toggle('over',t==='dragover');if(t==='drop')setPhoto(z.dataset.drop,e.dataTransfer.files[0])});
 

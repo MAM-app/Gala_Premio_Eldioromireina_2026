@@ -220,7 +220,7 @@ addEventListener('hashchange',()=>{const f=()=>render(true);document.startViewTr
 (async()=>{try{const d=await load();if(d)S=clean(d)}catch(e){}
 /* Solo se publica la huella de la contraseña, no la contraseña */
 const gate=document.getElementById('gate'),form=gate.querySelector('form'),key=gate.querySelector('input'),out=gate.querySelector('p'),btn=gate.querySelector('button');
-const SALT='5bf8db128013406cbd229a73d33648de',HASH='543ee67429ee3908619314fcffc4f20fab7ee15c2b2183f5d7e853b53f6110a2';
+const SALT='f5ac28924576eefb3731c7f0642a5b58',HASH='9feb52d51c79a4fa020ac63cdb6d79135651bac17c8d658be43721341ee39f15';
 const enter=()=>{locked=false;render(true)};
 if(sessionStorage.getItem('telon')===HASH){gate.remove();return enter()}
 key.focus();

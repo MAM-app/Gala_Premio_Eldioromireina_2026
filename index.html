@@ -12,7 +12,7 @@
 --plate:linear-gradient(160deg,#f8e6ac,#cb9a41 44%,#edd08a 58%,#8f5a2a);--display:Marcellus,"Palatino Linotype",Palatino,Georgia,serif}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
-body{background:radial-gradient(90% 80% at 50% 0,#2b1c0b,var(--bg) 55%,var(--deep)) fixed;color:var(--steel);font:400 17px/1.45 Figtree,system-ui,sans-serif;overflow-x:hidden}
+body{background:radial-gradient(90% 80% at 50% 0,#2b1c0b,var(--bg) 55%,var(--deep)) fixed var(--deep);color:var(--steel);font:400 17px/1.45 Figtree,system-ui,sans-serif;overflow-x:hidden}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0}
 :focus-visible{outline:3px solid var(--red);outline-offset:3px}
@@ -242,7 +242,7 @@ c.shown=true;save();show(i,true)}
 function show(i,live){const c=S.cats[i],joint=!!c.reveal.photo,many=c.winners.length>1&&!joint,sec=app.querySelector('.cat'),box=app.querySelector('.winner'),btn=app.querySelector('[data-reveal]');
 const all=app.querySelectorAll('.card'),from=c.winners.map(k=>all[k].querySelector('.photo').getBoundingClientRect()),note=c.reveal.text||(c.winners.length<2?c.people[c.winners[0]].text:'');
 box.innerHTML=`<p class="cap">${esc(c.name)}</p><div class="duo ${joint?'joint':many?'many':''}" style="--w:${joint?1:c.winners.length}">${joint?`<div class="fig"><div class="photo">${pic(c.reveal)}</div></div>`:c.winners.map(k=>`<div class="fig"><div class="photo">${pic(c.people[k])}</div>${many?`<div class="name">${who(c.people[k],k)}</div><p class="txt">${esc(c.people[k].text)}</p>`:''}</div>`).join('')}</div>${many?'':`<div class="name">${names(c)}</div>`}<p class="txt ${c.reveal.text?'big':''}">${esc(note)}</p>`;
-box.hidden=false;sec.classList.remove('seek');sec.classList.add('shown');btn.disabled=false;btn.style.visibility='';btn.className='link';btn.textContent='Ver nominados';
+box.hidden=false;if(document.documentElement.scrollHeight>innerHeight+40)box.querySelector('.duo').scrollIntoView({block:'center'});sec.classList.remove('seek');sec.classList.add('shown');btn.disabled=false;btn.style.visibility='';btn.className='link';btn.textContent='Ver nominados';
 if(!live||calm)return;const ph=box.querySelector('.duo'),pics=[...ph.querySelectorAll('.photo')],ease='cubic-bezier(.2,.9,.2,1)';
 const start=(f,to)=>`translate(${f.x+f.width/2-to.x-to.width/2}px,${f.y+f.height/2-to.y-to.height/2}px) scale(${f.width/to.width})`;
 if(joint){const to=pics[0].getBoundingClientRect(),m=c.winners.length;
